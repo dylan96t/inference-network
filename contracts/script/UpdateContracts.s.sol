@@ -72,10 +72,10 @@ contract UpdateContracts is Script, Utils {
     SertnTaskManager public sertnTaskManagerImplementation;
 
     function run() external {
+        vm.startBroadcast(0x32530349A795378D7e2276670D9D991281F5BfCA);
         string memory avsDeployedContracts = readOutput(
             "sertn_avs_deployment_output"
         );
-        vm.startPrank(msg.sender); //0x32530349A795378D7e2276670D9D991281F5BfCA
 
         // deploy proxy admin for ability to upgrade proxy contracts
         sertnProxyAdmin = ProxyAdmin(
@@ -120,9 +120,13 @@ contract UpdateContracts is Script, Utils {
             TransparentUpgradeableProxy(payable(address(sertnTaskManager))),
             address(sertnTaskManagerImplementation)
         );
-        vm.startPrank(sertnTaskManager.generator());
+        vm.stopBroadcast();
+
+        vm.startBroadcast(sertnTaskManager.generator());
+
         sertnTaskManager.setNewInferenceDB(address(inferenceDB));
-        vm.stopPrank();
+        sertnTaskManager.setNewAggregator(AGGREGATOR_ADDR);
+
         // WRITE JSON DATA
         string memory parent_object = "parent object";
 
@@ -153,7 +157,16 @@ contract UpdateContracts is Script, Utils {
             deployed_addresses_output
         );
 
+        console.log(
+            sertnTaskManager.generator(),
+            sertnTaskManager.aggregator()
+        );
+
         writeOutput(finalJson, "updated_contracts");
-        vm.stopPrank();
+        vm.stopBroadcast();
+        vm.startBroadcast(AGGREGATOR_ADDR);
+        sertnTaskManager.createNewTask([uint256(0), 0, 0, 0, 0], 100, "", true);
+        console.log(AGGREGATOR_ADDR);
+        vm.stopBroadcast();
     }
 }
